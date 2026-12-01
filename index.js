@@ -4,6 +4,8 @@ const path = require('path');
 
 const app = express();
 
+const crypto = require('crypto');
+
 const PORT = Number(process.env.PORT) || 3000 ;
 app.get('/', (req,res) => {
     res.status(200);
@@ -20,8 +22,20 @@ app.use(express.static(path.join(__dirname,'public')));
 app.use(express.json());
 app.use(express.urlencoded({extended:true}));
 
+// 세션 설정
+const session = require('express-session');
+app.use(session({
+    secret: crypto.randomBytes(32).toString('hex'),
+    resave: false,
+    saveUninitialized: true,
+    cookie: {
+        maxAge: 1000*60*4
+    }
+}))
+
 // 라우터 미들웨어 등록
 app.use('/users', require('./routes/userRoutes'));
+app.use('/board', require('./routes/boardRoutes'));
 //서버 실행
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`Sever is running on port:${PORT}`);
