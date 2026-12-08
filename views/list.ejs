@@ -19,7 +19,7 @@
         <tr>
             <td><%= rows[i].idx %></td>
             <td><%= rows[i].userid %></td>
-            <td><%= rows[i].title %></td>
+            <td><a href="/board/view/<%= rows[i].idx %>"><%= rows[i].title %></a></td>
             <td><%= rows[i].reg_date %></td>
             <td><%= rows[i].hit %></td>
         </tr>
