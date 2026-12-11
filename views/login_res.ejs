@@ -4,15 +4,50 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>로그인</title>
+    <style>
+        body { background:#f4f6f8; font-family:sans-serif; margin:0; padding:40px; color:#222; }
+        .card { max-width:720px; margin:0 auto; background:#fff; padding:30px; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.08); }
+        .card.small { max-width:420px; }
+        h1 { margin-top:0; }
+        a { color:#3182f6; text-decoration:none; }
+        table { width:100%; border-collapse:collapse; }
+        th { background:#3182f6; color:#fff; padding:10px; }
+        td { padding:10px; border-bottom:1px solid #eee; }
+        .form td { border-bottom:none; padding:8px 0; }
+        .label { width:80px; color:#666; }
+        .center { text-align:center; }
+        .right { text-align:right; }
+        .gray { color:#888; font-size:14px; }
+        input[type=text], input[type=password], textarea { width:100%; padding:8px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box; font-family:inherit; }
+        input[readonly] { background:#f4f6f8; }
+        button, input[type=submit], input[type=reset], .btn { display:inline-block; background:#3182f6; color:#fff; border:none; padding:8px 16px; border-radius:6px; cursor:pointer; font-size:14px; }
+        input[type=reset], .btn-gray { background:#e5e8eb; color:#333; }
+        .btn-red { background:#f04452; color:#fff; }
+        .ok { color:#03b26c; }
+        .err { color:#f04452; }
+        .head { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+        .head h1 { margin:0; }
+        .pager { margin-top:16px; }
+        .pager td { border-bottom:none; }
+        .content { padding:20px 0; border-top:1px solid #eee; border-bottom:1px solid #eee; line-height:1.7; min-height:120px; }
+        .like { text-align:center; margin:20px 0; }
+        .like button { background:#fff; color:#f04452; border:1px solid #f04452; border-radius:20px; padding:8px 20px; }
+        .like button.on { background:#f04452; color:#fff; }
+        .comment { padding:10px 0; border-bottom:1px solid #eee; }
+        .bottom { margin-top:24px; }
+        .bottom td { border-bottom:none; padding:0; }
+    </style>
 </head>
 <body>
+<div class="card small">
     <h1>로그인</h1>
     <% if(error){ %>
-        <p><%= msg %></p>
-        <button onclick = 'history.go(-1);'>이전으로</button>
+        <p class="err"><%= msg %></p>
+        <button onclick = 'history.go(-1);' class="btn-gray">이전으로</button>
     <%} else {%>
-        <p><%=name %>님 접속을 환영합니다!</p>
-        <button onclick="location.href='/users/info'">정보확인</button>
+        <p class="ok"><%=name %>님 접속을 환영합니다!</p>
+        <button onclick="location.href='/board/list'">게시판 목록</button>
         <% } %>
+</div>
 </body>
 </html>

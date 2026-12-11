@@ -7,10 +7,7 @@ const app = express();
 const crypto = require('crypto');
 
 const PORT = Number(process.env.PORT) || 3000 ;
-app.get('/', (req,res) => {
-    res.status(200);
-    res.send('myWebBoard');
-});
+
 //뷰 엔진 설정
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
@@ -32,6 +29,11 @@ app.use(session({
         maxAge: 1000*60*24
     }
 }))
+
+app.get('/', (req, res) => {
+    if (!req.session.userid) return res.redirect('/users/login');
+    return res.redirect('/board/list');
+});
 
 // 라우터 미들웨어 등록
 app.use('/users', require('./routes/userRoutes'));

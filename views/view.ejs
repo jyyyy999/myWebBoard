@@ -4,47 +4,105 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>글보기</title>
+    <style>
+        body { background:#f4f6f8; font-family:sans-serif; margin:0; padding:40px; color:#222; }
+        .card { max-width:720px; margin:0 auto; background:#fff; padding:30px; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.08); }
+        .card.small { max-width:420px; }
+        h1 { margin-top:0; }
+        a { color:#3182f6; text-decoration:none; }
+        table { width:100%; border-collapse:collapse; }
+        th { background:#3182f6; color:#fff; padding:10px; }
+        td { padding:10px; border-bottom:1px solid #eee; }
+        .form td { border-bottom:none; padding:8px 0; }
+        .label { width:80px; color:#666; }
+        .center { text-align:center; }
+        .right { text-align:right; }
+        .gray { color:#888; font-size:14px; }
+        input[type=text], input[type=password], textarea { width:100%; padding:8px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box; font-family:inherit; }
+        input[readonly] { background:#f4f6f8; }
+        button, input[type=submit], input[type=reset], .btn { display:inline-block; background:#3182f6; color:#fff; border:none; padding:8px 16px; border-radius:6px; cursor:pointer; font-size:14px; }
+        input[type=reset], .btn-gray { background:#e5e8eb; color:#333; }
+        .btn-red { background:#f04452; color:#fff; }
+        .ok { color:#03b26c; }
+        .err { color:#f04452; }
+        .head { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+        .head h1 { margin:0; }
+        .pager { margin-top:16px; }
+        .pager td { border-bottom:none; }
+        .content { padding:20px 0; border-top:1px solid #eee; border-bottom:1px solid #eee; line-height:1.7; min-height:120px; }
+        .like { text-align:center; margin:20px 0; }
+        .like button { background:#fff; color:#f04452; border:1px solid #f04452; border-radius:20px; padding:8px 20px; }
+        .like button.on { background:#f04452; color:#fff; }
+        .comment { padding:10px 0; border-bottom:1px solid #eee; }
+        .bottom { margin-top:24px; }
+        .info td { vertical-align:top; }
+        .bottom td { border-bottom:none; padding:0; }
+    </style>
 </head>
+
 <body>
+<div class = 'card'>
     <h1>글보기</h1>
-        <table>
+        <table class='info'>
             <tr>
-                <td>작성자:</td>
+                <td class='label'>작성자:</td>
                 <td><%= row.userid %></td>
 
             </tr>
             <tr>
-                <td>제목:</td>
+                <td class='label'>제목:</td>
                 <td><%= row.title %></td>
 
             </tr>
             <tr>
-                <td>작성일:</td>
+                <td class='label'>작성일:</td>
                 <td><%= row.reg_date %></td>
                 
             </tr>
             <tr>
-                <td>조회수:</td>
+                <td class='label'>조회수:</td>
                 <td><%= row.hit %></td>
             </tr>
             <tr>
-                <td>내용:</td>
+                <td class='label'>내용:</td>
                 <!-- html 출력 %= %- 사용 -->
-                <td><%- row.content %></td>
+                <td style="line-height:1.7; height:120px; vertical-align:top;"><%- row.content %></td>
         </table>
-        <table>
-            <tr>
-                <td>
-                    <a href="/board/edit/<%=row.idx%>">수정</a>
-                </td>
-                <td>
-                    <a href="/board/del/<%=row.idx%>">삭제</a>
-                </td>
-            </tr>
-            <tr>
-                <td colspan="2"></td>
-                    <a href="/list">글목록</a>
-            </tr>
-        </table>
+            <!-- 좋아요 -->
+    <form action="/board/like/<%= row.idx %>" method="post" class="like">
+        <input type="hidden" name="page" value="<%= page %>">
+        <% if (liked) { %>
+            <button type="submit" class="on"> 좋아요 취소 (<%= likeCount %>)</button>
+        <% } else { %>
+            <button type="submit"> 좋아요 (<%= likeCount %>)</button>
+        <% } %>
+    </form>
+
+    <h3>댓글 <%= comments.length %>개</h3>
+    <% for (let i = 0; i < comments.length; i++) { %>
+        <div class="comment">
+            <b><%= comments[i].userid %></b> <span class="gray"><%= comments[i].reg_date %></span><br>
+            <%= comments[i].content %>
+        </div>
+    <% } %>
+
+    <!-- 댓글 쓰기 -->
+    <form action="/board/comment/<%= row.idx %>" method="post" style="margin-top:12px;">
+        <input type="hidden" name="page" value="<%= page %>">
+        <textarea name="content" rows="3" cols="40" required placeholder="댓글을 입력하세요"></textarea>
+        <div class="right" style="margin-top:8px;"><input type="submit" value="댓글 등록"></div>
+    </form>
+    <table class="bottom">
+        <tr>
+            <td><a href="/board/list/<%= page %>">← 글목록</a></td>
+            <% if (isOwner) { %>
+            <td class="right">
+                <a href="/board/edit/<%=row.idx%>" class="btn btn-gray">수정</a>
+                <a href="/board/del/<%=row.idx%>" class="btn btn-red">삭제</a>
+            </td>
+            <% } %>
+        </tr>
+    </table>
+</div>
 </body>
 </html>

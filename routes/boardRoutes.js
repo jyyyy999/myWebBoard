@@ -2,14 +2,27 @@ const express = require('express');
 
 const router = express.Router();
 
+router.use((req, res, next) => {
+    if (!req.session.userid) return res.redirect('/users/login');
+    next();
+});
+
+router.use((req, res, next) => {
+    if (!req.session.userid) return res.redirect('/users/login');
+    next();
+});
+
+
+
 router.route('/write')
 .get((req,res)=>{
     res.render('write');
 })
 .post(async(req,res)=>{
     // fetch post data
-    const {userid, title, content} = req.body;
-    if ( !userid || !title || !content ){
+    const {title, content} = req.body;
+    const userid = req.session.userid;
+    if ( !title || !content ){
         return res.status(400).send('필수 값이 입력되지 않았습니다.')
     }
     // mysql 연결 불러오기
@@ -85,9 +98,21 @@ router.route('/view/:idx')
         let [rows] = await dbConn.query(sql);
         if( rows.length == 0 ) return res.status(400).send('글이 존재하지 않습니다.');
 
+        let page = Number(req.query.page || 0);
+           let isOwner = (rows[0].userid == req.session.userid);
+           if (!isOwner) {
+               await dbConn.query(`update board set hit = hit + 1 where idx = ?`, [idx]);
+               rows[0].hit += 1;
+           }
+        let [likeRows] = await dbConn.query(`select count(*) as cnt from board_like where idx = ${idx}`);
+        let [myLike] = await dbConn.query(`select * from board_like where idx = ${idx} and userid = '${req.session.userid}'`);
+        let [comments] = await dbConn.query(`select * from comment where idx = ${idx} order by cidx asc`);
         rows[0].content = nl2br(rows[0].content);
 
-        return res.render('view', {row: rows[0]});
+        return res.render('view', {
+            row: rows[0], page: page, isOwner: isOwner,
+            likeCount: likeRows[0].cnt, liked: myLike.length > 0, comments: comments
+        });
     } catch (err){
         console.error(`${idx} 번호 글 조회 오류:`, err);
         res.status(400).send('글 조회 오류');
@@ -105,6 +130,7 @@ router.route('/edit/:idx')
         let sql = `select * from board where idx = ${idx}`;
         let [rows] = await dbConn.query(sql);
         if( rows.length == 0 ) return res.status(400).send('글이 존재하지 않습니다.');
+        if( rows[0].userid != req.session.userid ) return res.status(403).send('수정 권한이 없습니다.');
 
         return res.render('edit', {row: rows[0]});
     } catch (err){
@@ -123,8 +149,8 @@ router.route('/edit/:idx')
     let dbConn = require('../db/dbConnect');
 
     try{
-        let sql = `update board set title = ?, content = ? where idx = ?`;
-        let [results] = await dbConn.query(sql, [title, content, idx]);
+        let sql = `update board set title = ?, content = ? where idx = ? and userid = ?`;
+        let [results] = await dbConn.query(sql, [title, content, idx, req.session.userid]);
         return res.render('edit_res', {error: false});
     } catch(err){
         console.error('update 쿼리 오류:',err);
@@ -136,13 +162,22 @@ router.route('/edit/:idx')
 router.route('/del/:idx')
 .get(async(req,res)=>{
     let idx = req.params.idx;
+    let dbConn = require('../db/dbConnect');
+    try{
+        let [rows] = await dbConn.query(`select userid from board where idx = ${idx}`);
+        if( rows.length == 0 ) return res.status(400).send('글이 존재하지 않습니다.');
+        if( rows[0].userid != req.session.userid ) return res.status(403).send('삭제 권한이 없습니다.');
+    } catch(err){
+        console.error('글 조회 오류:', err);
+        return res.status(400).send('글 조회 오류');
+    }
     return res.render('del', {idx: idx});
 })
 .post(async(req,res)=>{
     let idx = req.params.idx;
     let dbConn = require('../db/dbConnect');
-    try{
-        let sql = `delete from board where idx = '${idx}'`;
+        try{
+        let sql = `delete from board where idx = '${idx}' and userid = '${req.session.userid}'`;
         let [results] = await dbConn.query(sql);
         return res.render('del_res',{error:false});
     } catch(err){
@@ -150,4 +185,42 @@ router.route('/del/:idx')
         return res.render('edit_res', {error: true});
     }
 })
+// 좋아요
+router.route('/like/:idx')
+.post(async(req,res)=>{
+    let idx = req.params.idx;
+    let userid = req.session.userid;
+    let page = req.body.page || 0;
+    let dbConn = require('../db/dbConnect');
+    try{
+        let [rows] = await dbConn.query(`select * from board_like where idx = ${idx} and userid = '${userid}'`);
+        if (rows.length > 0) {
+            await dbConn.query(`delete from board_like where idx = ${idx} and userid = '${userid}'`);
+        } else {
+            await dbConn.query(`insert into board_like values(${idx}, '${userid}')`);
+        }
+        return res.redirect(`/board/view/${idx}?page=${page}`);
+    } catch(err){
+        console.error('좋아요 오류:', err);
+        return res.status(400).send('좋아요 오류');
+    }
+});
+
+
+// 댓글 작성
+router.route('/comment/:idx')
+.post(async(req,res)=>{
+    let idx = req.params.idx;
+    let userid = req.session.userid;
+    let { content, page } = req.body;
+    if (!content) return res.status(400).send('댓글 내용을 입력하세요.');
+    let dbConn = require('../db/dbConnect');
+    try{
+        await dbConn.query(`insert into comment values(NULL, ${idx}, '${userid}', '${content}', now())`);
+        return res.redirect(`/board/view/${idx}?page=${page || 0}`);
+    } catch(err){
+        console.error('댓글 오류:', err);
+        return res.status(400).send('댓글 등록 오류');
+    }
+});
 module.exports = router;
